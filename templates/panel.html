@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AMEL SELF55 — پنل مدیریت</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+{% if page == "login" %}
+<!-- ─── صفحه ورود ─────────────────────────────────────────────────────── -->
+<div class="login-page">
+  <div class="login-card">
+    <div class="logo-area">
+      <div class="logo-icon">🤖</div>
+      <h1>AMEL SELF55</h1>
+      <p class="subtitle">سلف‌بات حرفه‌ای تلگرام</p>
+    </div>
+    {% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
+    <form method="POST" action="/login">
+      <div class="form-group">
+        <label>رمز عبور پنل</label>
+        <input type="password" name="password" placeholder="رمز عبور را وارد کنید" autofocus required>
+      </div>
+      <button type="submit" class="btn btn-primary btn-block">ورود به پنل</button>
+    </form>
+  </div>
+</div>
+
+{% else %}
+<!-- ─── پنل اصلی ──────────────────────────────────────────────────────── -->
+<div class="layout">
+
+  <!-- سایدبار -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <span class="logo-icon">🤖</span>
+      <div>
+        <div class="logo-title">AMEL SELF55</div>
+        <div class="logo-sub">v2.0</div>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="#dashboard" class="nav-item active" onclick="showTab('dashboard',this)"><span class="nav-icon">📊</span> داشبورد</a>
+      <a href="#connect"   class="nav-item"        onclick="showTab('connect',this)">  <span class="nav-icon">🔗</span> اتصال تلگرام</a>
+      <a href="#features"  class="nav-item"        onclick="showTab('features',this)"> <span class="nav-icon">⚙️</span> ویژگی‌ها</a>
+      <a href="#contacts"  class="nav-item"        onclick="showTab('contacts',this)"> <span class="nav-icon">👥</span> مخاطبین</a>
+      <a href="#messages"  class="nav-item"        onclick="showTab('messages',this)"> <span class="nav-icon">♻️</span> پیام‌های حذف‌شده</a>
+      <a href="#slots"     class="nav-item"        onclick="showTab('slots',this)">    <span class="nav-icon">🗂</span> اسلات‌ها</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="time-badge" id="clock">{{ now }}</div>
+      <a href="/logout" class="btn btn-outline btn-sm">خروج</a>
+    </div>
+  </aside>
+
+  <!-- محتوا -->
+  <main class="main-content">
+
+    <!-- ── داشبورد ── -->
+    <div id="tab-dashboard" class="tab-panel active">
+      <div class="page-header">
+        <h2>داشبورد</h2>
+        <div class="connection-badge {% if connected %}badge-online{% else %}badge-offline{% endif %}">
+          {% if connected %}🟢 متصل{% else %}🔴 قطع{% endif %}
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon">🤖</div>
+          <div class="stat-label">وضعیت سلف</div>
+          <div class="stat-value {% if settings.self_bot_active == '1' %}text-success{% else %}text-danger{% endif %}">
+            {% if settings.self_bot_active == '1' %}فعال{% else %}غیرفعال{% endif %}
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">🔴</div>
+          <div class="stat-label">دشمنان</div>
+          <div class="stat-value">{{ enemies|length }}</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">💚</div>
+          <div class="stat-label">دوستان</div>
+          <div class="stat-value">{{ friends|length }}</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">♻️</div>
+          <div class="stat-label">بازیافتی‌ها</div>
+          <div class="stat-value">{{ deleted_messages|length }}</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">وضعیت سریع</div>
+        <div class="feature-grid">
+          {% set sm = [
+            ("self_bot_active","سلف‌بات"), ("secretary_active","منشی"),
+            ("anti_delete_active","ضد حذف"), ("private_lock_active","قفل پیوی"),
+            ("anti_link_active","ضد لینک"), ("auto_seen_active","سین خودکار"),
+            ("auto_reaction_active","ری‌اکشن"), ("enemy_reply_active","پاسخ دشمن"),
+            ("auto_save_media","ذخیره مدیا"), ("clock_name_active","ساعت نام"),
+            ("clock_bio_active","ساعت بیو"),
+          ] %}
+          {% for key, label in sm %}
+          <div class="feature-pill {% if settings[key] == '1' %}pill-on{% else %}pill-off{% endif %}">
+            {% if settings[key] == '1' %}✅{% else %}⭕{% endif %} {{ label }}
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">دستورات تلگرام (Exact Match)</div>
+        <div class="cmd-grid">
+          <code>سلف روشن</code><code>سلف خاموش</code>
+          <code>منشی روشن</code><code>منشی خاموش</code>
+          <code>ضد حذف روشن</code><code>ضد لینک روشن</code>
+          <code>قفل پیوی روشن</code><code>سین خودکار روشن</code>
+          <code>ری‌اکشن روشن</code><code>پاسخ دشمن روشن</code>
+          <code>ذخیره مدیا روشن</code><code>ساعت نام روشن</code>
+          <code>ساعت بیو روشن</code><code>وضعیت</code><code>راهنما</code>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── اتصال تلگرام ── -->
+    <div id="tab-connect" class="tab-panel">
+      <div class="page-header"><h2>اتصال تلگرام</h2></div>
+      <div class="card">
+        {% if connected %}
+        <div class="alert alert-success">✅ بات متصل و در حال اجرا است.</div>
+        <button class="btn btn-danger" onclick="disconnectTg()">⭕ قطع اتصال</button>
+        {% else %}
+        <p class="text-muted">
+          برای اتصال، API ID و API Hash خود را از
+          <a href="https://my.telegram.org" target="_blank">my.telegram.org</a>
+          دریافت کنید.
+        </p>
+
+        <div id="step1">
+          <div class="form-group">
+            <label>شماره تلفن (با کد کشور)</label>
+            <input type="text" id="phone" placeholder="+989123456789" dir="ltr">
+          </div>
+          <div class="form-group">
+            <label>API ID</label>
+            <input type="number" id="api_id" placeholder="1234567" dir="ltr">
+          </div>
+          <div class="form-group">
+            <label>API Hash</label>
+            <input type="text" id="api_hash" placeholder="abcdef1234567890abcdef1234567890" dir="ltr">
+          </div>
+          <button class="btn btn-primary" onclick="sendCode()">📲 ارسال کد تأیید</button>
+        </div>
+
+        <div id="step2" style="display:none">
+          <div class="alert alert-info">📱 کد تأیید به تلگرام شما ارسال شد.</div>
+          <div class="form-group">
+            <label>کد تأیید</label>
+            <input type="text" id="code" placeholder="12345" dir="ltr">
+          </div>
+          <div class="form-group">
+            <label>رمز دو مرحله‌ای (اگر فعال است)</label>
+            <input type="password" id="twofa" placeholder="رمز ۲FA">
+          </div>
+          <button class="btn btn-primary" onclick="verifyCode()">✅ تأیید و اتصال</button>
+          <button class="btn btn-outline" style="margin-right:8px" onclick="resetSteps()">🔄 شروع مجدد</button>
+        </div>
+        {% endif %}
+        <div id="connect-msg" class="alert" style="display:none;margin-top:12px"></div>
+      </div>
+    </div>
+
+    <!-- ── ویژگی‌ها ── -->
+    <div id="tab-features" class="tab-panel">
+      <div class="page-header"><h2>مدیریت ویژگی‌ها</h2></div>
+
+      <div class="toggles-grid">
+        {% set toggles = [
+          ("self_bot_active",    "🤖 سلف‌بات",         "روشن/خاموش کردن کل سیستم"),
+          ("secretary_active",   "👩‍💼 منشی خودکار",      "پاسخ خودکار به پیام‌های پیوی"),
+          ("anti_delete_active", "♻️ ضد حذف",           "ذخیره پیام‌های حذف‌شده"),
+          ("private_lock_active","🔒 قفل پیوی",         "حذف خودکار پیام‌ها در پیوی"),
+          ("anti_link_active",   "⛔ ضد لینک",          "حذف لینک‌ها در پیوی"),
+          ("auto_seen_active",   "👁 سین خودکار",       "علامت خوانده‌شده"),
+          ("auto_reaction_active","❤️ ری‌اکشن",          "واکنش خودکار به پیام‌ها"),
+          ("enemy_reply_active", "⚔️ پاسخ دشمن",        "پاسخ خودکار به دشمنان"),
+          ("auto_save_media",    "💾 ذخیره مدیا",       "ذخیره خودکار فایل‌ها"),
+          ("clock_name_active",  "⏰ ساعت نام",          "نمایش ساعت ایران در نام"),
+          ("clock_bio_active",   "📋 ساعت بیو",          "نمایش ساعت ایران در بیو"),
+        ] %}
+        {% for key, title, desc in toggles %}
+        <div class="toggle-card">
+          <div class="toggle-info">
+            <div class="toggle-title">{{ title }}</div>
+            <div class="toggle-desc">{{ desc }}</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="tog-{{ key }}"
+              {% if settings[key] == '1' %}checked{% endif %}
+              onchange="toggleSetting('{{ key }}', this.checked)">
+            <span class="slider"></span>
+          </label>
+        </div>
+        {% endfor %}
+      </div>
+
+      <div class="card mt-2">
+        <div class="card-header">تنظیمات منشی</div>
+        <div class="form-group">
+          <label>متن پیام منشی</label>
+          <textarea id="secretary_message" rows="3">{{ settings.secretary_message or 'در حال حاضر در دسترس نیستم.' }}</textarea>
+        </div>
+        <button class="btn btn-primary" onclick="saveText('secretary_message')">💾 ذخیره</button>
+      </div>
+
+      <div class="card mt-2">
+        <div class="card-header">تنظیمات ری‌اکشن و فونت</div>
+        <div class="two-col">
+          <div class="form-group">
+            <label>ایموجی ری‌اکشن پیش‌فرض</label>
+            <input type="text" id="auto_reaction_emoji" value="{{ settings.auto_reaction_emoji or '❤️' }}" maxlength="10">
+            <button class="btn btn-primary btn-sm" style="margin-top:8px" onclick="saveText('auto_reaction_emoji')">💾</button>
+          </div>
+          <div class="form-group">
+            <label>فونت پیش‌فرض (۰ تا ۸)</label>
+            <input type="number" id="selected_font" min="0" max="8" value="{{ settings.selected_font or '0' }}">
+            <button class="btn btn-primary btn-sm" style="margin-top:8px" onclick="saveText('selected_font')">💾</button>
+          </div>
+        </div>
+        <div class="font-samples">
+          <span class="font-tag">0: عادی</span>
+          <span class="font-tag">1: 𝗕𝗼𝗹𝗱</span>
+          <span class="font-tag">2: 𝘐𝘵𝘢𝘭𝘪𝘤</span>
+          <span class="font-tag">3: 𝙼𝚘𝚗𝚘</span>
+          <span class="font-tag">4: Ｆｕｌｌ</span>
+          <span class="font-tag">5: 𝐒𝐞𝐫𝐢𝐟</span>
+          <span class="font-tag">6: 𝒮𝒸𝓇𝒾𝓅𝓉</span>
+          <span class="font-tag">7: S̶t̶r̶i̶k̶e̶</span>
+          <span class="font-tag">8: U̲n̲d̲e̲r̲</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── مخاطبین ── -->
+    <div id="tab-contacts" class="tab-panel">
+      <div class="page-header"><h2>مدیریت مخاطبین</h2></div>
+      <div class="two-col">
+
+        <div class="card">
+          <div class="card-header">💚 دوستان ({{ friends|length }})</div>
+          {% if friends %}
+          <div class="contact-list">
+            {% for f in friends %}
+            <div class="contact-item">
+              <div>
+                <div class="contact-name">{{ f.name or f.username or f.user_id }}</div>
+                <div class="contact-date">{{ f.added_at }}</div>
+              </div>
+              <button class="btn btn-sm btn-danger" onclick="removeContact('friend',{{ f.user_id }})">حذف</button>
+            </div>
+            {% endfor %}
+          </div>
+          {% else %}
+          <div class="empty-state">📋 لیست خالی است</div>
+          {% endif %}
+        </div>
+
+        <div class="card">
+          <div class="card-header">🔴 دشمنان ({{ enemies|length }})</div>
+          {% if enemies %}
+          <div class="contact-list">
+            {% for e in enemies %}
+            <div class="contact-item">
+              <div>
+                <div class="contact-name">{{ e.name or e.username or e.user_id }}</div>
+                <div class="contact-date">{{ e.added_at }}</div>
+              </div>
+              <button class="btn btn-sm btn-danger" onclick="removeContact('enemy',{{ e.user_id }})">حذف</button>
+            </div>
+            {% endfor %}
+          </div>
+          {% else %}
+          <div class="empty-state">📋 لیست خالی است</div>
+          {% endif %}
+        </div>
+
+      </div>
+      <div class="card mt-2">
+        <div class="card-header">افزودن از تلگرام</div>
+        <p class="text-muted">روی پیام کاربر ریپلای بزنید یا آیدی عددی بنویسید:</p>
+        <div class="cmd-grid">
+          <code>تنظیم دوست</code><code>حذف دوست</code>
+          <code>نمایش لیست دوست</code><code>پاک کردن لیست دوست</code>
+          <code>تنظیم دشمن</code><code>حذف دشمن</code>
+          <code>نمایش لیست دشمن</code><code>پاک کردن لیست دشمن</code>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── پیام‌های حذف‌شده ── -->
+    <div id="tab-messages" class="tab-panel">
+      <div class="page-header"><h2>پیام‌های حذف‌شده</h2></div>
+      {% if deleted_messages %}
+      <div class="messages-list">
+        {% for msg in deleted_messages %}
+        <div class="msg-card">
+          <div class="msg-header">
+            <span class="msg-sender">👤 {{ msg.sender_name or msg.sender_id }}</span>
+            <span class="msg-time">🕐 {{ msg.deleted_at }}</span>
+          </div>
+          <div class="msg-body">
+            {% if msg.message_text %}<p>{{ msg.message_text }}</p>{% endif %}
+            {% if msg.media_path %}<span class="badge-media">📎 مدیا ذخیره شد</span>{% endif %}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="empty-state large">
+        <div class="empty-icon">♻️</div>
+        <p>هیچ پیام حذف‌شده‌ای ذخیره نشده</p>
+        <p class="text-muted" style="font-size:.8rem">ضد حذف را از بخش ویژگی‌ها فعال کنید</p>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- ── اسلات‌ها ── -->
+    <div id="tab-slots" class="tab-panel">
+      <div class="page-header"><h2>اسلات‌های پیام (۱–۱۰)</h2></div>
+      <div class="card">
+        <p class="text-muted">ریپلای روی پیام بزنید و بنویسید: <code>ذخیره [1-10]</code></p>
+        <p class="text-muted">برای ارسال: <code>ارسال ذخیره [1-10]</code></p>
+      </div>
+      {% if slots %}
+      <div class="slots-grid">
+        {% for s in slots %}
+        <div class="slot-card">
+          <div class="slot-num">اسلات {{ s.slot }}</div>
+          <div class="slot-content">{{ s.content[:100] }}{% if s.content|length > 100 %}…{% endif %}</div>
+          <div class="slot-date">{{ s.saved_at }}</div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="empty-state large">
+        <div class="empty-icon">🗂</div>
+        <p>هیچ اسلاتی ذخیره نشده</p>
+      </div>
+      {% endif %}
+    </div>
+
+  </main>
+</div>
+{% endif %}
+
+<div id="toast" class="toast" style="display:none"></div>
+
+<script>
+function showTab(name, el) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  if (el) el.classList.add('active');
+  return false;
+}
+
+function showToast(msg, type = 'success') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast toast-' + type;
+  t.style.display = 'block';
+  setTimeout(() => t.style.display = 'none', 3000);
+}
+
+async function toggleSetting(key, value) {
+  const res = await fetch('/api/setting', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({key, value: value ? '1' : '0'})
+  });
+  const data = await res.json();
+  showToast(data.ok ? '✅ ذخیره شد' : '❌ خطا', data.ok ? 'success' : 'error');
+}
+
+async function saveText(key) {
+  const el = document.getElementById(key);
+  if (!el) return;
+  const res = await fetch('/api/setting', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({key, value: el.value})
+  });
+  const data = await res.json();
+  showToast(data.ok ? '✅ ذخیره شد' : '❌ خطا', data.ok ? 'success' : 'error');
+}
+
+async function sendCode() {
+  const phone = document.getElementById('phone').value;
+  const api_id = document.getElementById('api_id').value;
+  const api_hash = document.getElementById('api_hash').value;
+  if (!phone || !api_id || !api_hash) { showToast('⚠️ همه فیلدها را پر کنید', 'warning'); return; }
+  showToast('⏳ در حال ارسال کد...', 'info');
+  const res = await fetch('/api/tg/send_code', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({phone, api_id: parseInt(api_id), api_hash})
+  });
+  const data = await res.json();
+  if (data.ok) {
+    document.getElementById('step1').style.display = 'none';
+    document.getElementById('step2').style.display = 'block';
+    showToast('📱 کد ارسال شد', 'success');
+  } else {
+    showToast('❌ ' + data.error, 'error');
+  }
+}
+
+async function verifyCode() {
+  const code = document.getElementById('code').value;
+  const twofa = document.getElementById('twofa').value;
+  const res = await fetch('/api/tg/verify_code', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({code, password: twofa})
+  });
+  const data = await res.json();
+  if (data.ok) {
+    showToast(data.message, 'success');
+    setTimeout(() => location.reload(), 2000);
+  } else if (data.error === '2fa_required') {
+    document.getElementById('twofa').focus();
+    showToast('🔐 رمز دو مرحله‌ای وارد کنید', 'warning');
+  } else {
+    showToast('❌ ' + data.error, 'error');
+  }
+}
+
+function resetSteps() {
+  document.getElementById('step1').style.display = 'block';
+  document.getElementById('step2').style.display = 'none';
+}
+
+async function disconnectTg() {
+  if (!confirm('آیا از قطع اتصال مطمئن هستید؟')) return;
+  const res = await fetch('/api/tg/disconnect', {method: 'POST'});
+  const data = await res.json();
+  showToast(data.message, 'success');
+  setTimeout(() => location.reload(), 1500);
+}
+
+function removeContact(type, uid) {
+  location.href = `/remove_contact?type=${type}&uid=${uid}`;
+}
+
+// ساعت زنده
+function updateClock() {
+  const el = document.getElementById('clock');
+  if (!el) return;
+  const now = new Date();
+  el.textContent = now.toLocaleTimeString('fa-IR', {timeZone:'Asia/Tehran', hour:'2-digit', minute:'2-digit', second:'2-digit'});
+}
+setInterval(updateClock, 1000);
+updateClock();
+</script>
+</body>
+</html>
